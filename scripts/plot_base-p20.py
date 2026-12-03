@@ -62,6 +62,54 @@ def extract_scores(json_path):
 
     return scores
 
+def print_saved_statistics(label, json_path):
+    data = load_json(json_path)
+
+    print("\n" + "=" * 50)
+    print(f"{label} — KEY RESULTS")
+    print("=" * 50)
+
+    # Original task statistics
+    stats = data.get("task_statistics", {})
+
+    rows = []
+
+    for task, values in stats.items():
+        rows.append({
+            "Benchmark": task,
+            "Mean": values.get("mean"),
+            "Std": values.get("std"),
+            "CI95": values.get("ci95")
+        })
+
+    print("\nOriginal task statistics (incorrect aggregation):")
+    print(pd.DataFrame(rows).to_string(index=False))
+
+    # Key performance metrics
+    performance = data.get("performance", {})
+
+    key_metrics = [
+        "model_size_MB",
+        "avg_latency_s",
+        "throughput_samples_per_s",
+        "peak_vram_mean_MB"
+    ]
+
+    perf_rows = []
+
+    for metric in key_metrics:
+        if metric in performance:
+            perf_rows.append({
+                "Metric": metric,
+                "Value": performance[metric]
+            })
+
+    print("\nPerformance:")
+    print(pd.DataFrame(perf_rows).to_string(index=False))
+
+    # 2. Performance measurements
+    performance = data.get("performance", {})
+
 
 def main():
    # Paths relative to the repository root
@@ -84,6 +132,8 @@ def main():
         "Baseline": baseline
     }
 
+
+
     for name, path in model_paths.items():
         model_scores[name] = extract_scores(path)
 
@@ -94,6 +144,10 @@ def main():
     df = df.dropna()
 
     df.index = [DISPLAY_NAMES.get(task, task) for task in df.index]
+
+    print_saved_statistics("FP16 Baseline", baseline_path)
+    print_saved_statistics("P20", model_paths["P20"])
+
 
     print("\nAccuracy comparison (%)")
     print((df * 100).round(2))
