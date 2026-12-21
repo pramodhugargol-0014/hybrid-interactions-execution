@@ -32,6 +32,7 @@ import numpy as np
 import torch
 from lm_eval import evaluator
 from lm_eval.models.huggingface import HFLM
+from typing import Dict, Optional, Tuple
 
 
 DEFAULT_TASKS = [
@@ -64,12 +65,24 @@ def compute_ci95(std: float, n: int) -> float:
     return float(z * std / sqrt(n))
 
 
-def extract_primary_metric(task_data: Dict) -> Tuple[Optional[str], Optional[float]]:
-    for key, value in task_data.items():
-        if isinstance(value, (int, float)) and not str(key).endswith("stderr"):
-            return key, float(value)
-    return None, None
+def extract_primary_metric(
+    task_data: Dict
+) -> Tuple[Optional[str], Optional[float]]:
 
+    preferred_metrics = [
+        "acc,none",
+        "acc_norm,none",
+        "exact_match,strict-match",
+        "exact_match,flexible-extract",
+    ]
+
+    for metric in preferred_metrics:
+        value = task_data.get(metric)
+
+        if isinstance(value, (int, float)):
+            return metric, float(value)
+
+    return None, None
 
 def aggregate_task_statistics(per_seed_runs: List[Dict], tasks: List[str]) -> Dict[str, Dict]:
     stats = {}
